@@ -107,7 +107,7 @@ function advisory(){
   if(!report) return 'Consulta indisponible. Revisá los enlaces oficiales. La falta de datos no indica que una zona sea segura.'
   if(report.data.some(d=>d.dailyInfo.reason==='backup')) return 'Falló la consulta a la DMH. Mostramos registros guardados con su fecha. Verificá los niveles en la fuente oficial.'
   if(report.data.every(d=>!d.series.length)) return 'No hay lecturas verificables. Consultá directamente a la DMH.'
-  if(report.incomplete) return 'Datos incompletos, anteriores o sin confirmar. Las lecturas no prueban que el lugar sea seguro.'
+  if(report.incomplete) return 'Algunas lecturas pueden estar desactualizadas. Verificá los niveles en las fuentes oficiales.'
   return 'Niveles diarios, sin hora publicada. Para alertas, consultá a las autoridades.'
 }
 
