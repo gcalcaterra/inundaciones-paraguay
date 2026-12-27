@@ -1,0 +1,24 @@
+# Estado de la aplicación y pruebas aisladas
+.local/
+*.sqlite*
+*.db
+*.db-*
+*.tmp
+cuentas.json
+backups/
+respaldos/
+prueba-*/
+vista-*/
+linux-check-*/
+node_modules/
+.env
+.env.*
+*.log
+*.pem
+*.pfx
+*.key
+*.bak
+*.dump
+*.zip
+*.tgz
+*.tar*

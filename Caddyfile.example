@@ -1,0 +1,12 @@
+# Ejemplo sin activar. Sustituir el dominio de ejemplo al elegir el alojamiento.
+rios.example.invalid {
+    header Strict-Transport-Security "max-age=86400"
+    request_body {
+        max_size 4KB
+    }
+    reverse_proxy 127.0.0.1:3000 {
+        header_up Host {host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

@@ -1,0 +1,39 @@
+[Unit]
+Description=Monitor de ríos de Paraguay
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+Type=simple
+User=rios
+Group=rios
+WorkingDirectory=/opt/rios
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=DATA_DIR=/var/lib/rios
+EnvironmentFile=/etc/rios.env
+StateDirectory=rios
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/node /opt/rios/servidor.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ReadWritePaths=/var/lib/rios
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

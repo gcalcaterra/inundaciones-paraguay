@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es-PY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Río Claro · Niveles de los ríos en Paraguay</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script src="/geografia.js" defer></script>
+  <script src="/puentes.js" defer></script>
+  <script src="/zonas.js" defer></script>
+  <script src="/mapa.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><nav class="wrap">
+    <div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect width="40" height="40" rx="12" fill="#155ad5"/>
+      <path d="M7 15q4 -4 9 -1t9 0t8 -1M7 21q4 -4 9 -1t9 0t8 -1M7 27q4 -4 9 -1t9 0t8 -1" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>Río Claro</div>
+    <div class="actions"><a href="#levels">Niveles</a><a href="#crossings">Puentes</a><a href="#zones">Zonas</a><button id="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v1"/></svg>Fuentes y datos</button><span class="readOnly">Consulta pública</span></div>
+  </nav></header>
+  <main class="wrap">
+    <div id="safety" role="alert">
+      <b id="safetyText">Sin verificación de datos. Consultá las fuentes antes de desplazarte.</b>
+      <div>Ante una emergencia, seguí las indicaciones de las autoridades.
+      <a href="https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php" target="_blank" rel="noopener">Niveles DMH ↗</a>
+      <a href="https://www.meteorologia.gov.py/" target="_blank" rel="noopener">Avisos DMH ↗</a>
+      <a href="https://mopc.gov.py/" target="_blank" rel="noopener">MOPC ↗</a></div>
+    </div>
+    <noscript>Esta página requiere JavaScript para consultar lecturas. Usá las fuentes oficiales de arriba.</noscript>
+    <section id="atlas" aria-label="Mapa de ríos y reportes">
+      <div class="mapHeading">
+        <div><h1>Seguimiento de ríos a nivel Paraguay</h1></div>
+        <div id="layers" role="group" aria-label="Capa del mapa"></div>
+      </div>
+      <div class="levelSync">
+          <div><strong id="sourceDay">Fecha de lectura de la DMH pendiente</strong>
+            <small id="refreshMessage" role="status" aria-live="polite">Consultando los niveles…</small>
+          </div>
+          <button type="button" id="refreshLevels"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 -1 6M20 4v6h-6"/></svg>Actualizar niveles</button>
+        </div>
+        <div class="atlasGrid">
+        <div class="viewport" id="viewport" role="group" aria-label="Mapa de Paraguay. Usá los botones de zoom y las flechas para desplazarte." tabindex="0">
+          <svg id="terrain" aria-hidden="true"></svg>
+          <div id="markers"></div>
+          <div class="mapControls">
+            <button aria-label="Acercar" data-scale="2">+</button>
+            <button aria-label="Alejar" data-scale="0.5">−</button>
+            <button aria-label="Ver todo Paraguay" id="resetView">⌂</button>
+          </div>
+          <button id="metro">Área de Asunción</button>
+        </div>
+        <aside id="mapPanel" aria-label="Informe del punto"></aside>
+        <div id="mapKey" aria-label="Leyenda del mapa"></div>
+      </div>
+      <details id="credits"><summary>Fuentes del mapa y precisión</summary>
+        <p>Natural Earth 1:10 millones · <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/rivers-lake-centerlines/" target="_blank" rel="noopener">Ríos</a> · <a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/" target="_blank" rel="noopener">Límites</a> · <a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/" target="_blank" rel="noopener">Ciudades</a>. Trazados generalizados, sin extensión de crecidas. Para Alberdi usamos GeoNames (CC BY 4.0). Los puntos de Mapcarta se basan en GeoNames y OpenStreetMap © sus colaboradores. <a href="https://www.geonames.org/about.html" target="_blank" rel="noopener">GeoNames</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Las coordenadas de referencia aparecen en la ficha de cada punto.</p>
+        <p>Los niveles se sitúan en la ciudad de referencia. Los reportes describen únicamente el lugar y el hecho indicado. Solo se consideran publicaciones del día o del anterior en Paraguay. Revisá los avisos de las autoridades antes de viajar.</p>
+      </details>
+    </section>
+    <section id="crossings" hidden aria-label="Puentes y pasos fronterizos"></section>
+    <h2 id="levels">Niveles por ciudad</h2>
+    <div class="tools">
+      <div id="filters" role="group" aria-label="Filtrar por río">
+        <button aria-pressed="true">Todos</button>
+        <button aria-pressed="false">Río Paraguay</button>
+        <button aria-pressed="false">Río Paraná</button>
+      </div>
+      <div class="sync">
+        <span id="time" role="status">Consultando el último informe…</span>
+        <button id="refresh"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 -1 6M20 4v6h-6"/></svg>Actualizar niveles</button>
+      </div>
+    </div>
+    <div id="warning" role="alert"></div>
+    <section id="cards" aria-label="Estaciones hidrométricas" aria-live="polite"></section>
+
+    <section id="zones" aria-label="Inundaciones y evacuaciones"></section>
+    <footer><span>Fuente oficial · <a href="https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php" target="_blank" rel="noopener">Dirección de Meteorología e Hidrología ↗</a></span><span>Lecturas diarias sin hora publicada · Hora de Paraguay</span></footer>
+  </main>
+  <dialog aria-labelledby="heading">
+    <form method="dialog"><button aria-label="Cerrar">×</button></form>
+    <div id="details"></div>
+  </dialog>
+</body>
+</html>
