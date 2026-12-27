@@ -45,7 +45,7 @@ function card(d) {
       </div>
       <button class="graph" data-history="${d.city}">${chart(d.series)}<span>Ver registros ›</span></button>
     </div>
-    <div class="stamp"><span class="${p.date === report.today ? '' : 'old'}">${seen}</span> · ${date(p.date)} · DMH sin hora publicada</div>` : '<p>Lectura no disponible en la DMH.</p>'}
+    <div class="stamp"><span class="${p.date === report.today ? '' : 'old'}">${seen}</span> · ${date(p.date)} · DMH sin hora publicada</div>` : '<p>No se pudo obtener la lectura. Consultá la DMH.</p>'}
     ${provenance(d)}
     <small>Tabla convencional · ${sourceState(d.dailyInfo)} · Historial · ${sourceState(d.historyInfo)}</small>
     <div class="record"><span>Máximo histórico · ${link(source,'DMH')}</span><div>${stamp(d.maximum)}</div></div>
@@ -84,6 +84,7 @@ const states={empty:'Sin lectura disponible', conflict:'Diferencia entre tablas.
   unverified:'Última lectura guardada · consulta fallida o vencida',previous:'Dato de una fecha anterior',
   daily:'Fecha de lectura DMH'}
 function sourceState(meta){
+  if(meta?.reason==='backup') return 'Copia de la DMH · sin confirmar'
   if(!meta?.valid) return 'Sin lectura verificada'
   if(meta.reason==='late') return 'Consulta vencida'
   if(meta.reason==='older') return 'La fuente retrocedió de fecha'
@@ -104,6 +105,7 @@ function provenance(d){
 }
 function advisory(){
   if(!report) return 'Consulta indisponible. Revisá los enlaces oficiales. La falta de datos no indica que una zona sea segura.'
+  if(report.data.some(d=>d.dailyInfo.reason==='backup')) return 'Falló la consulta a la DMH. Mostramos registros guardados con su fecha. Verificá los niveles en la fuente oficial.'
   if(report.data.every(d=>!d.series.length)) return 'No hay lecturas verificables. Consultá directamente a la DMH.'
   if(report.incomplete) return 'Datos incompletos, anteriores o sin confirmar. Las lecturas no prueban que el lugar sea seguro.'
   return 'Niveles diarios, sin hora publicada. Para alertas, consultá a las autoridades.'
@@ -152,7 +154,7 @@ async function refresh(manual=false) {
     const res = pressed ? await fetch('/actualizar',{method:'POST',headers:{'X-Panel':'niveles'},cache:'no-store',signal:AbortSignal.timeout(26000)}) : await fetch('/datos',{cache:'no-store',signal:AbortSignal.timeout(12000)})
     const snapshot=await res.json()
     const ageHeader=Number(res.headers.get('Age')||0)
-    if(!res.ok || !snapshot.readOnly || !Number.isFinite(ageHeader) || ageHeader>60 || !Number.isSafeInteger(snapshot.issued) || snapshot.data?.length!==4) throw Error()
+    if((!res.ok && !(res.status===503 && snapshot.data?.every(d=>d.condition==='empty'))) || !snapshot.readOnly || !Number.isFinite(ageHeader) || ageHeader>60 || !Number.isSafeInteger(snapshot.issued) || snapshot.data?.length!==4) throw Error()
     reference=snapshot.issued+Math.max(0,ageHeader)*1000
     receivedAt=performance.now()
     wallTime=Date.now()
