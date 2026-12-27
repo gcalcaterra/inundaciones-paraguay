@@ -55,7 +55,7 @@ header{background:white;border-bottom:1px solid var(--edge)}
 nav,.row,.tools,.sync,footer,.reading,.record,.actions,.community,.brand,button,.eyebrow{display:flex;align-items:center}
 nav,.row,.tools,footer,.reading,.record{justify-content:space-between}
 nav{height:74px}
-.brand{font-size:23px;font-weight:750;letter-spacing:-.9px;gap:11px}
+.brand{font-size:20px;font-weight:750;letter-spacing:-.9px;gap:11px}
 .actions,.sync{gap:16px}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;gap:8px;font-size:14px;font-weight:600;padding:10px 13px;border-radius:9px;justify-content:center}
@@ -125,8 +125,8 @@ input{width:100%;padding:12px;border:1px solid #bacbdd;border-radius:8px;margin-
  .hero:before{background:linear-gradient(#e4f2ff 44%,transparent 69%)}
  .hero p{max-width:100%;font-size:15px}
  nav{height:64px}
- .brand{font-size:19px;gap:6px}
- .brand svg{width:32px}
+ .brand{font-size:16px;gap:6px;line-height:1.05;max-width:165px}
+ .brand svg{width:32px;flex:none}
  .actions{gap:6px}
  #info{font-size:0;gap:0;padding:8px}
  #login{padding:9px 12px;max-width:115px;overflow-wrap:anywhere}
