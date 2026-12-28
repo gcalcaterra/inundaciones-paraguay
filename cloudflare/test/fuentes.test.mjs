@@ -99,7 +99,7 @@ test('Los máximos no se deducen. Corrección y discrepancia entre fuentes',asyn
 })
 
 test('Descarga acotada: errores, tipo incorrecto, redirección, tamaño declarado y tamaño real',async()=>{
-  assert(timeout<10000)
+  assert(timeout>0 && timeout<26000, 'La descarga debe terminar antes de que venza la consulta manual')
   for (const res of [new Response('fallo',{status:503}),new Response('JSON'),new Response(null,{status:302}),
     new Response('x',{headers:{'Content-Type':'text/html','Content-Length':'3000000'}}),
     response('a'.repeat(2500001)),response(Uint8Array.of(0xff))]) {
