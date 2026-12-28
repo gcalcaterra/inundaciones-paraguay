@@ -107,6 +107,7 @@ function cityReport(rows,station,now,today){
   const counts=fromDaily && [daily?.yes_count,daily?.no_count].every(n=>Number.isSafeInteger(n)&&n>=0) ? {yes:daily.yes_count,no:daily.no_count} : null
   return {
     city,river,series,maximum,counts,
+    readingId:fresh && fromDaily && counts ? [code,p.date,p.meters.toFixed(2)].join('/') : null,
     change:fresh && fromDaily?main.change:null,
     sensor:gauge?.point??null,
     url:historyURL(code),readingURL:fromDaily?general:historyURL(code),

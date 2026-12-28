@@ -5,6 +5,8 @@
 *.sql
 !migrations/0001_lecturas.sql
 !migrations/0002_comunidad.sql
+!migrations/0003_actualizacion.sql
+!migrations/0004_limites.sql
 .local/
 cuentas.json
 *.bak
@@ -20,5 +22,3 @@ node_modules/
 *.sqlite*
 *.db*
 wrangler.jsonc
-
-!migrations/0003_actualizacion.sql

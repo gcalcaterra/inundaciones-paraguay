@@ -1,5 +1,4 @@
-// Operación interna reservada para después de una auditoría de autenticación.
-// No se importa desde el manejador HTTP. El digest y el reloj deben venir del autenticador.
+// La sesión y la fecha se verifican dentro de la misma sentencia de voto.
 import { validFor, calendar } from './dmh.mjs'
 
 const apply = `INSERT INTO votes(reading,name,vote)

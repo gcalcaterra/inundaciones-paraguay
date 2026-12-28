@@ -44,7 +44,7 @@ test('Solo archivos públicos permitidos y cabeceras de seguridad',async()=>{
   assert.equal(calls.length,allowed.length)
 })
 
-test('Sin sesiones ni votos por HTTP, con o sin cookie, sin registrar el cuerpo ni tocar D1',async()=>{
+test('Rechazo de solicitudes de otros orígenes antes de leer el cuerpo o tocar D1',async()=>{
   const env=new Proxy({},{get(){throw Error('No debe consultar bindings')}})
   for(const path of ['/crear','/entrar','/salir','/opinar','/sesion','/mis-votos']){
     for(const method of ['GET','POST','OPTIONS','HEAD']){

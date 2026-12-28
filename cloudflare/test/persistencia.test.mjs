@@ -12,9 +12,9 @@ import {DatabaseSync} from 'node:sqlite'
 test('Migraciones con seguimiento, claves foráneas y reversión del lote',async()=>{
   const db=openDB()
   await db.batch([])
-  assert.equal(db.sql.prepare('SELECT count(*) n FROM applied').get().n,3)
-  assert.equal(db.sql.prepare('SELECT count(*) n FROM sync_lock').get().n,0)
+  assert.equal(db.sql.prepare('SELECT count(*) n FROM applied').get().n,4)
   assert.equal(db.sql.prepare('SELECT count(*) n FROM users').get().n,0)
+  assert.equal(db.sql.prepare('SELECT count(*) n FROM sync_lock').get().n,0)
   await populate(db)
   const id=db.sql.prepare('SELECT id FROM readings LIMIT 1').get().id
   assert.throws(()=>db.sql.prepare('INSERT INTO votes VALUES(?,?,?)').run(id,'!','yes'),/FOREIGN KEY/)

@@ -36,7 +36,6 @@ function card(d) {
   const delta = d.change
   const trend = delta === null ? 'Sin variación disponible' : delta > 0 ? '↗ +'+delta+' cm' : delta < 0 ? '↘ '+delta+' cm' : '→ 0 cm'
   const seen = states[d.condition]
-  const votes = d.counts
   return `<article id="city-${d.city}">
     <div class="row"><h2>${d.city}</h2><span class="river">Río ${d.river}</span></div>
     ${p ? `<div class="reading">
@@ -52,9 +51,7 @@ function card(d) {
     ${d.sensorInfo?'<div class="sensor">'+link(auto,'Automática · Alberdi')+' · '+stamp(d.sensor)+(d.sensor && d.sensor.date!==report.today?' · Fecha anterior':'')+' · '+sourceState(d.sensorInfo)+
       '<br>Sin hora ni huso. Antigüedad de la medición incierta. Última validación · '+localStamp(d.sensorInfo.valid)+
       ' · Intento '+localStamp(d.sensorInfo.attempt)+'</div>':''}
-    <div class="community"><div>Opinión comunitaria · Solo consulta</div>
-      ${votes?'Correcta '+votes.yes+' · Incorrecta '+votes.no:'Sin conteos disponibles'}
-    </div>
+    ${community(d)}
   </article>`
 }
 function render() {
@@ -178,7 +175,7 @@ function unavailable(){
   $('#warning').textContent=advisory()
   $('#time').textContent='Datos no disponibles'
   $('#cards').replaceChildren()
-  if(dialog.open) dialog.close()
+  if(dialog.open && !$('#generatedKey') && !$('#communityForm')) dialog.close()
   updateAtlas()
   zones('',river)
 }
@@ -201,7 +198,7 @@ function checkClock(){
     }
     report.today=today
     report.incomplete=true
-    if(dialog.open) dialog.close()
+    if(dialog.open && !$('#generatedKey') && !$('#communityForm')) dialog.close()
     render()
   }
 }
@@ -216,12 +213,13 @@ $('#info').onclick = () => show('Fuentes y datos',`
   <p>Las lecturas son diarias, sin hora de medición ni de publicación. El horario de revisión corresponde a Paraguay. Hay una actualización programada por fuente cada diez minutos y una consulta de pantalla cada diez minutos. Una falla no renueva la antigüedad de la lectura.</p>
   <p>La gráfica usa hasta 15 registros disponibles por ciudad. La variación compara con el día anterior. El máximo y su fecha provienen de la columna histórica de la DMH. Si falta ese campo, el máximo queda sin informar. La tabla no detalla la cobertura histórica.</p>
   <p>${link(auto,'Alberdi automática')} se actualiza según la DMH cada 10 minutos. Solo publica la fecha en la tabla. Se muestra aparte y se descartan fechas futuras.</p>
-  <p>Cuentas y votos bloqueados durante la evaluación de seguridad. Los conteos son opiniones sin carácter oficial. No recibimos contraseñas en esta variante.</p><p>Los informes territoriales se revisan manualmente. Las fechas de los registros comunitarios y del mapa son independientes. Los gráficos de nivel no son umbrales de alerta. Las referencias geográficas se pueden consultar al pie del mapa.</p>
+  <p>Cada persona puede marcar si considera correcta o incorrecta una lectura convencional vigente. Se publica el total por opción, sin alias. Las opiniones no alteran el nivel oficial ni determinan la seguridad de una zona.</p><p>Los informes territoriales se revisan manualmente. Las fechas de los registros comunitarios y del mapa son independientes. Los gráficos de nivel no son umbrales de alerta. Las referencias geográficas se pueden consultar al pie del mapa.</p>
   <p>Cada escala tiene su propia referencia. Para consultar alertas de inundación, revisá los avisos de la ${link('https://www.meteorologia.gov.py/','DMH')}.</p>`)
 
 $('#cards').onclick = e=>{
   const button = e.target.closest('button')
   if (!button || !report) return
+  if(button.dataset.choice)return chooseReading(button)
   const d = report.data.find(item=>item.city===(button.dataset.history || button.dataset.city))
   if (button.dataset.history) {
     show(d.city, '<p>Río '+d.river+' · '+link(d.url,'Registros diarios de la DMH')+'</p><p>Máximo histórico · '+stamp(d.maximum)+' · '+link(source,'Fuente')+'</p><table><tr><th>Fecha</th><th>Nivel</th></tr>'+
@@ -241,3 +239,137 @@ setInterval(checkClock,30000)
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden){checkClock();if(!report)refresh()}
 })
+
+// El navegador nunca persiste la clave de acceso. La sesión se maneja con una cookie HttpOnly.
+let viewer=null,choices=new Map(),authVersion=0,writing=false
+const accountButton=$('#account')
+async function communityRequest(path,body){
+  const options={credentials:'same-origin',cache:'no-store',redirect:'error',
+    headers:{'X-Panel':'niveles'},signal:AbortSignal.timeout(10000)}
+  if(body){
+    options.method='POST'
+    options.headers['Content-Type']='application/json'
+    options.body=JSON.stringify(body)
+  }
+  const response=await fetch(path,options)
+  const answer=await response.json()
+  if(!response.ok)throw Error(answer.message||'No se pudo completar la consulta.')
+  return answer
+}
+function setViewer(alias,opinions=[]){
+  if(alias!==null && !/^[a-z0-9_]{3,24}$/.test(alias))alias=null
+  viewer=alias
+  choices=new Map(opinions)
+  accountButton.textContent=alias?'Mi cuenta':'Ingresar'
+  if(report)render()
+}
+async function reloadAccount(){
+  const version=++authVersion
+  try{
+    const me=await communityRequest('/sesion')
+    if(version===authVersion)setViewer(me.alias,me.opinions)
+  }catch{
+    if(version===authVersion)setViewer(null)
+  }
+}
+function community(d){
+  const yes=d.counts?.yes??'—',no=d.counts?.no??'—'
+  const eligible=d.condition==='daily' && d.readingId && d.dailyInfo.ok
+  const mark=eligible?choices.get(d.readingId):null
+  return '<div class="community"><div>Opinión comunitaria · Sin aval oficial</div>'+
+    (eligible?'<small>¿Es correcta esta lectura?</small>':'<small>Solo se puede opinar sobre una lectura convencional vigente y sin discrepancias.</small>')+
+    '<div class="choices">'+[['yes','Correcta',yes],['no','Incorrecta',no]].map(([option,title,n])=>
+      '<button type="button" data-choice="'+option+'" data-port="'+encodeURIComponent(d.city)+'" aria-pressed="'+(mark===option)+'" '+(!eligible||writing?'disabled':'')+'>'+title+' <b>'+n+'</b></button>').join('')+'</div>'+
+    '<small role="status">'+(mark?'Marcaste «'+(mark==='yes'?'Correcta':'Incorrecta')+'». Podés cambiar tu voto.':eligible&&!viewer?'Ingresá para votar. Un voto por cuenta y lectura.':d.counts?'':'Conteos no disponibles.')+'</small></div>'
+}
+function openAccess(mode='login'){
+  const create=mode==='signup',erase=mode==='erase'
+  const inputs='<label>Alias<input id="nickname" required pattern="[a-zA-Z0-9_]{3,24}" minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ej.: vecino_12"></label>'
+  const pass='<label>Clave de acceso<input id="accessKey" required type="password" maxlength="64" autocomplete="current-password" autocapitalize="none" spellcheck="false"></label>'
+  show(create?'Crear cuenta':erase?'Eliminar cuenta':'Ingresar',
+    '<form id="communityForm">'+(erase?'<p>Se borrarán tu cuenta, tus sesiones y tus opiniones. Confirmá con tu clave.</p>':inputs)+
+    (create?'<p>Usá un alias sin datos personales, de 3 a 24 letras, números o guion bajo. Al crear tu cuenta vas a recibir una clave única. Guardala para volver a entrar. Sin ella no hay recuperación.</p>':pass)+
+    '<button type="submit" id="sendAccess">'+(create?'Crear y obtener mi clave':erase?'Eliminar mi cuenta y mis votos':'Ingresar')+'</button></form>'+
+    '<button id="switchAccess">'+(create?'Ya tengo cuenta':erase?'Volver':'Crear cuenta')+'</button>'+
+    '<p class="minor">Guardamos tu alias, una huella de la clave, sesiones y opiniones. Solo se publican totales. La sesión dura ocho horas y se cierra al ingresar en otro dispositivo.</p>')
+  $('#switchAccess').onclick=()=>erase?accountDialog():openAccess(create?'login':'signup')
+  $('#communityForm').onsubmit=async e=>{
+    e.preventDefault()
+    if(writing)return
+    const form=e.currentTarget
+    const alias=erase?viewer:$('#nickname').value.trim()
+    const data={alias}
+    if(!create)data.code=$('#accessKey').value.trim()
+    const version=++authVersion
+    writing=true
+    $('#sendAccess').disabled=true
+    $('#switchAccess').disabled=true
+    $('#error').textContent=''
+    try{
+      const answer=await communityRequest(erase?'/borrar':create?'/crear':'/entrar',data)
+      writing=false
+      if(version!==authVersion)return
+      setViewer(answer.alias||null)
+      if(create){
+        show('Guardá tu clave de acceso','<p>Tu alias es <strong id="createdAlias"></strong>. Esta clave se muestra una sola vez. Guardala en un gestor de contraseñas y mantenela en privado.</p><label>Clave de acceso<input readonly id="generatedKey" spellcheck="false" autocomplete="off"></label><button id="copyKey">Copiar clave</button><button id="savedKey">Ya la guardé</button>')
+        $('#createdAlias').textContent=answer.alias
+        $('#generatedKey').value=answer.code
+        $('#generatedKey').onclick=e=>e.target.select()
+        $('#copyKey').onclick=async e=>{
+          const b=e.currentTarget
+          try{await navigator.clipboard.writeText($('#generatedKey').value);b.textContent='Copiada'}
+          catch{$('#generatedKey').select();$('#error').textContent='Copiá manualmente la clave seleccionada.'}
+        }
+        $('#savedKey').onclick=()=>dialog.close()
+        if(!dialog.open)dialog.showModal()
+      }else{
+        dialog.close()
+        if(erase)await refresh()
+        else await reloadAccount()
+      }
+    }catch(err){
+      if(form.isConnected)$('#error').textContent=err.message
+    }finally{
+      writing=false
+      if(form.isConnected){$('#sendAccess').disabled=false;$('#switchAccess').disabled=false}
+    }
+  }
+}
+function accountDialog(){
+  if(!viewer){openAccess();return}
+  show('Mi cuenta','<p>Ingresaste como <b id="myName"></b>.</p><p>En cada lectura vigente podés elegir Correcta o Incorrecta. Al cambiar de opinión se reemplaza el voto anterior.</p><button id="endSession">Cerrar sesión</button><button id="removeAccount">Eliminar cuenta</button>')
+  $('#myName').textContent=viewer
+  $('#removeAccount').onclick=()=>openAccess('erase')
+  $('#endSession').onclick=async()=>{
+    try{++authVersion;await communityRequest('/salir',{});setViewer(null);dialog.close()}
+    catch{$('#error').textContent='No se pudo confirmar el cierre. Reintentá.'}
+  }
+}
+accountButton.onclick=accountDialog
+dialog.addEventListener('close',()=>{if(!dialog.open)$('#details').replaceChildren()})
+dialog.addEventListener('cancel',e=>{if(writing||$('#generatedKey'))e.preventDefault()})
+async function chooseReading(b){
+  if(!viewer)return openAccess()
+  if(writing)return
+  const d=report?.data.find(r=>r.city===decodeURIComponent(b.dataset.port))
+  if(!d?.readingId||d.condition!=='daily'||!d.dailyInfo.ok)return
+  const key=d.readingId
+  const vote=b.dataset.choice
+  if(choices.get(key)===vote)return
+  writing=true
+  b.closest('.choices').querySelectorAll('button').forEach(x=>x.disabled=true)
+  const status=b.closest('.community').querySelector('[role=status]')
+  status.textContent='Guardando opinión…'
+  try{
+    await communityRequest('/opinar',{key,vote})
+    writing=false
+    await Promise.all([reloadAccount(),refresh()])
+  }catch(err){
+    writing=false
+    await reloadAccount()
+    show('No se pudo guardar la opinión','<p id="voteError"></p>')
+    $('#voteError').textContent=err.message
+  }
+}
+reloadAccount()
+window.addEventListener('pageshow',event=>{if(event.persisted)reloadAccount()})

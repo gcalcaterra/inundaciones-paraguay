@@ -6,9 +6,9 @@ verify()
 const cloud=fileURLToPath(new URL('../',import.meta.url))
 const input=p=>fs.readFileSync(cloud+p,'utf8').replaceAll('\r','')
 
-const source=fs.readdirSync(cloud+'src').filter(n=>n.endsWith('.mjs')&&!n.includes('votos'))
-const modules=['dmh.mjs','estado.mjs','worker.mjs']
-assert(source.length===3&&modules.every(n=>source.includes(n)))
+const source=fs.readdirSync(cloud+'src').filter(n=>n.endsWith('.mjs'))
+const modules=['dmh.mjs','estado.mjs','votos.mjs','community.mjs','worker.mjs']
+assert(source.length===5&&modules.every(n=>source.includes(n)))
 let worker=modules.map(n=>input('src/'+n).replace(/^import .*$/gm,'').replace(/^export (?!default )/gm,'')).join('\n')
 const files={}
 const types={'.html':'text/html','.js':'text/javascript','.svg':'image/svg+xml','.css':'text/css'}
