@@ -32,7 +32,7 @@ export function parseRows(html) {
 
 
 export const interval = 600000
-export const timeout = 9500
+export const timeout = 23000
 export const validFor = 25*60000
 export const byteLimit = 2500000
 const absLevel = 1000  // Control de formato y desborde, no umbral de alerta.
