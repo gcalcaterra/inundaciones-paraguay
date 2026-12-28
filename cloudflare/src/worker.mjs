@@ -26,7 +26,7 @@ export default {
     // Corte incondicional: ni un secreto ni una variable de entorno permite abrir las cuentas.
     if(blocked.has(pathname)) return json({message:'Cuentas y votos deshabilitados. No envíes credenciales.'},403)
     const immediate=pathname==='/actualizar' && request.method==='POST'
-    if(immediate && (request.headers.get('origin')!==url.origin || request.headers.get('X-Panel')!=='niveles' || request.body))
+    if(immediate && (request.headers.get('origin')!==url.origin || request.headers.get('X-Panel')!=='niveles' || (request.body && !(await request.body.getReader().read()).done)))
       return json({message:'Solicitud inválida.'},403)
     if(!immediate && !['GET','HEAD'].includes(request.method)) return json({message:'Método inválido.'},405)
     if(assets.has(pathname)) {
